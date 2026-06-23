@@ -1,0 +1,61 @@
+# Enterprise ETL Pipeline Configuration
+paths:
+  raw_data_dir: "data/raw"
+  warehouse_dir: "data/warehouse"
+  checkpoint_dir: "data/checkpoints"
+
+spark:
+  app_name: "enterprise-etl-pipeline"
+  executor_memory: "4g"
+  driver_memory: "2g"
+  executor_cores: 4
+  shuffle_partitions: 200
+  broadcast_threshold_mb: 100
+
+  # Adaptive Query Execution
+  adaptive_query_execution: true
+  skew_join_enabled: true
+
+  # Partitioning
+  output_partition_cols:
+    - order_date
+
+data_quality:
+  # Anomaly detection: z-score threshold for statistical checks
+  zscore_threshold: 3.0
+
+  # Null tolerance (fraction): fail if exceeds
+  null_tolerance:
+    critical: 0.01
+    warning: 0.05
+
+  # Unique constraint checks
+  unique_constraints:
+    - table: customers
+      columns: [customer_id]
+    - table: products
+      columns: [product_id]
+    - table: orders
+      columns: [order_id]
+
+  # Referential integrity checks
+  referential_integrity:
+    - fk_table: orders
+      fk_columns: [customer_id]
+      ref_table: customers
+      ref_columns: [customer_id]
+    - fk_table: orders
+      fk_columns: [product_id]
+      ref_table: products
+      ref_columns: [product_id]
+
+notifications:
+  enabled: true
+  slack_webhook: null  # Set via environment variable
+  email_to: null       # Set via environment variable
+  on_failure: true
+  on_success: false
+
+sampling:
+  enabled: true
+  fraction: 0.1  # 10% for profiling
